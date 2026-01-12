@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Антистресс 3D Анимация</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+        }
+
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .sphere {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            box-shadow: 
+                0 0 20px rgba(255, 107, 107, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+            animation: float 6s ease-in-out infinite;
+            transition: all 0.3s ease;
+        }
+
+        .sphere:nth-child(odd) {
+            background: linear-gradient(45deg, #4ecdc4, #45b7d1);
+            box-shadow: 
+                0 0 20px rgba(78, 205, 196, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .sphere:nth-child(3n) {
+            background: linear-gradient(45deg, #96ceb4, #ffeaa7);
+            box-shadow: 
+                0 0 20px rgba(150, 206, 180, 0.3),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: sparkle 3s linear infinite;
+        }
+
+        @keyframes sparkle {
+            0% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        .wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.1));
+            animation: wave 4s ease-in-out infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(20px); }
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            color: white;
+            font-size: 14px;
+        }
+
+        .control-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div class="controls">
+            <div>Наведите мышь для взаимодействия</div>
+            <button class="control-button" onclick="addSphere()">Добавить сферу</button>
+            <button class="control-button" onclick="changeColors()">Сменить цвета</button>
+            <button class="control-button" onclick="toggleAnimation()">Пауза/Старт</button>
+        </div>
+        <div class="wave"></div>
+    </div>
+
+    <script>
+        const container = document.getElementById('container');
+        let spheres = [];
+        let animationPaused = false;
+        let colorScheme = 0;
+
+        // Цветовые схемы
+        const colorSchemes = [
+            ['linear-gradient(45deg, #ff6b6b, #4ecdc4)', 'linear-gradient(45deg, #4ecdc4, #45b7d1)', 'linear-gradient(45deg, #96ceb4, #ffeaa7)'],
+            ['linear-gradient(45deg, #a8edea, #fed6e3)', 'linear-gradient(45deg, #ffecd2, #fcb69f)', 'linear-gradient(45deg, #ff9a9e, #fecfef)'],
+            ['linear-gradient(45deg, #667eea, #764ba2)', 'linear-gradient(45deg, #f093fb, #f5576c)', 'linear-gradient(45deg, #4facfe, #00f2fe)']
+        ];
+
+        function createSphere(x, y) {
+            const sphere = document.createElement('div');
+            sphere.className = 'sphere';
+            
+            const size = Math.random() * 60 + 40;
+            sphere.style.width = size + 'px';
+            sphere.style.height = size + 'px';
+            sphere.style.left = (x || Math.random() * (window.innerWidth - size)) + 'px';
+            sphere.style.top = (y || Math.random() * (window.innerHeight - size)) + 'px';
+            
+            // Случайная задержка анимации
+            sphere.style.animationDelay = Math.random() * 3 + 's';
+            
+            container.appendChild(sphere);
+            spheres.push({
+                element: sphere,
+                x: parseFloat(sphere.style.left),
+                y: parseFloat(sphere.style.top),
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                size: size
+            });
+
+            return sphere;
+        }
+
+        function createParticle(x, y) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            particle.style.animationDelay = Math.random() * 2 + 's';
+            
+            container.appendChild(particle);
+            
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 3000);
+        }
+
+        function addSphere() {
+            if (spheres.length < 20) {
+                createSphere();
+            }
+        }
+
+        function changeColors() {
+            colorScheme = (colorScheme + 1) % colorSchemes.length;
+            const currentScheme = colorSchemes[colorScheme];
+            
+            spheres.forEach((sphere, index) => {
+                const colorIndex = index % currentScheme.length;
+                sphere.element.style.background = currentScheme[colorIndex];
+            });
+        }
+
+        function toggleAnimation() {
+            animationPaused = !animationPaused;
+            spheres.forEach(sphere => {
+                sphere.element.style.animationPlayState = animationPaused ? 'paused' : 'running';
+            });
+        }
+
+        // Инициализация
+        for (let i = 0; i < 8; i++) {
+            createSphere();
+        }
+
+        // Интерактивность с мышью
+        container.addEventListener('mousemove', (e) => {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            
+            spheres.forEach(sphere => {
+                const dx = mouseX - (sphere.x + sphere.size / 2);
+                const dy = mouseY - (sphere.y + sphere.size / 2);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 150) {
+                    const force = (150 - distance) / 150;
+                    sphere.vx += (dx / distance) * force * 0.5;
+                    sphere.vy += (dy / distance) * force * 0.5;
+                    
+                    // Эффект свечения при приближении
+                    sphere.element.style.transform = `scale(${1 + force * 0.3})`;
+                    sphere.element.style.filter = `brightness(${1 + force * 0.5})`;
+                } else {
+                    sphere.element.style.transform = 'scale(1)';
+                    sphere.element.style.filter = 'brightness(1)';
+                }
+            });
+            
+            // Создание частиц при движении мыши
+            if (Math.random() < 0.3) {
+                createParticle(mouseX + (Math.random() - 0.5) * 50, mouseY + (Math.random() - 0.5) * 50);
+            }
+        });
+
+        // Клик для создания новой сферы
+        container.addEventListener('click', (e) => {
+            createSphere(e.clientX - 25, e.clientY - 25);
+            
+            // Создание взрыва частиц
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    createParticle(
+                        e.clientX + (Math.random() - 0.5) * 100,
+                        e.clientY + (Math.random() - 0.5) * 100
+                    );
+                }, i * 50);
+            }
+        });
+
+        // Анимационный цикл
+        function animate() {
+            if (!animationPaused) {
+                spheres.forEach(sphere => {
+                    // Обновление позиции
+                    sphere.x += sphere.vx;
+                    sphere.y += sphere.vy;
+                    
+                    // Отскок от границ
+                    if (sphere.x <= 0 || sphere.x >= window.innerWidth - sphere.size) {
+                        sphere.vx *= -0.8;
+                        sphere.x = Math.max(0, Math.min(window.innerWidth - sphere.size, sphere.x));
+                    }
+                    if (sphere.y <= 0 || sphere.y >= window.innerHeight - sphere.size) {
+                        sphere.vy *= -0.8;
+                        sphere.y = Math.max(0, Math.min(window.innerHeight - sphere.size, sphere.y));
+                    }
+                    
+                    // Затухание скорости
+                    sphere.vx *= 0.99;
+                    sphere.vy *= 0.99;
+                    
+                    // Применение позиции
+                    sphere.element.style.left = sphere.x + 'px';
+                    sphere.element.style.top = sphere.y + 'px';
+                });
+            }
+            
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Адаптивность
+        window.addEventListener('resize', () => {
+            spheres.forEach(sphere => {
+                sphere.x = Math.min(sphere.x, window.innerWidth - sphere.size);
+                sphere.y = Math.min(sphere.y, window.innerHeight - sphere.size);
+            });
+        });
+    </script>
+</body>
+</html>
